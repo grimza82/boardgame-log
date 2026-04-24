@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎲 보드게임 기록</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1928;
+    --surface2: #242338;
+    --border: #2e2d45;
+    --accent: #e8b84b;
+    --accent2: #7c6af7;
+    --text: #fffffe;
+    --text-muted: #8888aa;
+    --danger: #e05c5c;
+    --success: #5ce08a;
+    --rank1: #e8b84b;
+    --rank2: #aaaacc;
+    --rank3: #cd7f32;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── 로그인 ── */
+  #login-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem 2rem;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+
+  .login-box .dice-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    display: block;
+    animation: spin 4s ease-in-out infinite;
+  }
+
+  @keyframes spin {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(20deg) scale(1.1); }
+  }
+
+  .login-box h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    color: var(--accent);
+  }
+
+  .login-box p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+  }
+
+  .login-box input[type=password] {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    outline: none;
+    text-align: center;
+    letter-spacing: 0.3em;
+  }
+
+  .login-box input[type=password]:focus {
+    border-color: var(--accent);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 0.85rem;
+    background: var(--accent);
+    color: #0f0e17;
+    font-weight: 700;
+    font-size: 1rem;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .btn-primary:hover { opacity: 0.85; }
+
+  .login-error {
+    color: var(--danger);
+    font-size: 0.85rem;
+    margin-top: 0.8rem;
+    display: none;
+  }
+
+  /* ── 메인 앱 ── */
+  #app { display: none; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .btn-sm {
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #0f0e17;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  .btn-accent:hover { opacity: 0.85; color: #0f0e17; }
+
+  /* ── 탭 ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 0.85rem;
+    text-align: center;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  /* ── 컨텐츠 ── */
+  .tab-content { display: none; padding: 1.2rem; max-width: 700px; margin: 0 auto; }
+  .tab-content.active { display: block; }
+
+  /* ── 입력 폼 ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+    font-weight: 500;
+  }
+
+  input[type=text], input[type=date], input[type=number], select, textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 0.92rem;
+    outline: none;
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent2);
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  select option { background: var(--surface2); }
+
+  /* ── 참여자 입력 ── */
+  .players-section {
+    margin-bottom: 1rem;
+  }
+
+  .player-add-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .player-add-row input { flex: 1; }
+
+  .btn-icon {
+    padding: 0.7rem;
+    background: var(--accent2);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    transition: opacity 0.2s;
+    min-width: 42px;
+  }
+
+  .btn-icon:hover { opacity: 0.8; }
+  .btn-icon.danger { background: var(--danger); }
+
+  /* ── 참여자 순위 카드 ── */
+  .player-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .player-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .rank-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .rank-badge.r1 { background: var(--rank1); color: #0f0e17; border-color: var(--rank1); }
+  .rank-badge.r2 { background: var(--rank2); color: #0f0e17; border-color: var(--rank2); }
+  .rank-badge.r3 { background: var(--rank3); color: white; border-color: var(--rank3); }
+
+  .player-name-tag {
+    flex: 1;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .player-item input[type=number] {
+    width: 90px;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+    border-radius: 8px;
+  }
+
+  .player-item select {
+    width: 80px;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.82rem;
+    border-radius: 8px;
+  }
+
+  .rank-move-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .rank-move-btns button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.7rem;
+    padding: 1px 4px;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+
+  .rank-move-btns button:hover { color: var(--accent); }
+
+  .form-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.2rem;
+  }
+
+  .form-actions .btn-primary {
+    flex: 1;
+  }
+
+  /* ── 기록 목록 ── */
+  .filter-bar {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-bar input, .filter-bar select {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .record-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.8rem;
+    transition: border-color 0.2s;
+  }
+
+  .record-card:hover { border-color: var(--accent2); }
+
+  .record-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.7rem;
+  }
+
+  .record-game {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .record-date {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .record-players {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .player-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.25rem 0.7rem 0.25rem 0.4rem;
+    font-size: 0.8rem;
+  }
+
+  .player-chip .mini-rank {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: var(--surface);
+    color: var(--text-muted);
+  }
+
+  .player-chip .mini-rank.r1 { background: var(--rank1); color: #0f0e17; }
+  .player-chip .mini-rank.r2 { background: var(--rank2); color: #0f0e17; }
+  .player-chip .mini-rank.r3 { background: var(--rank3); color: white; }
+
+  .player-chip .chip-score {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
+  .record-memo {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
+    margin-top: 0.4rem;
+    font-style: italic;
+  }
+
+  /* ── 통계 ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  .ranking-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .ranking-table th {
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  .ranking-table td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .ranking-table tr:last-child td { border-bottom: none; }
+
+  .win-rate-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .bar-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.8s ease;
+  }
+
+  .game-rank-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .game-rank-item:last-child { border-bottom: none; }
+
+  .game-count-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  /* ── 상태 ── */
+  .loading {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+  }
+
+  .empty-state .emoji { font-size: 3rem; margin-bottom: 0.8rem; }
+
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 1.2rem;
+    font-size: 0.88rem;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* ── 반응형 ── */
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .player-item input[type=number] { width: 75px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── 로그인 화면 ── -->
+<div id="login-screen">
+  <div class="login-box">
+    <span class="dice-icon">🎲</span>
+    <h1>보드게임 기록</h1>
+    <p>비밀번호를 입력하세요</p>
+    <input type="password" id="pw-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-primary" onclick="doLogin()">입장하기</button>
+    <div class="login-error" id="login-error">비밀번호가 올바르지 않습니다</div>
+  </div>
+</div>
+
+<!-- ── 메인 앱 ── -->
+<div id="app">
+  <header>
+    <h1>🎲 보드게임 기록</h1>
+    <div class="header-actions">
+      <button class="btn-sm" onclick="doLogout()">로그아웃</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('record')">📝 기록하기</div>
+    <div class="tab" onclick="switchTab('list')">📋 기록 보기</div>
+    <div class="tab" onclick="switchTab('stats')">📊 통계</div>
+  </div>
+
+  <!-- ── 기록하기 탭 ── -->
+  <div id="tab-record" class="tab-content active">
+
+    <div class="card">
+      <div class="card-title">🗓️ 기본 정보</div>
+
+      <div class="form-group">
+        <label>플레이 날짜</label>
+        <input type="date" id="play-date">
+      </div>
+
+      <div class="form-group">
+        <label>게임 이름</label>
+        <input type="text" id="game-name" placeholder="예) Root, Splendor, 스플렌더...">
+        <div id="game-suggestions" style="margin-top:0.4rem; display:flex; flex-wrap:wrap; gap:0.4rem;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 참여자 & 순위</div>
+
+      <div class="player-add-row">
+        <input type="text" id="player-input" placeholder="참여자 이름 입력" onkeydown="if(event.key==='Enter')addPlayer()">
+        <button class="btn-icon" onclick="addPlayer()">＋</button>
+      </div>
+
+      <div id="player-quick-tags" style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.8rem;"></div>
+
+      <div class="player-list" id="player-list">
+        <div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:1rem 0;">
+          참여자를 추가하면 순위를 조정할 수 있어요
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📝 메모 / 후기</div>
+      <textarea id="play-memo" placeholder="오늘 게임 어땠나요? 특이한 상황, 전략, 소감 등을 자유롭게 적어보세요."></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-primary btn-accent" onclick="saveRecord()">💾 기록 저장</button>
+      <button class="btn-sm" onclick="resetForm()" style="padding:0.8rem 1rem;">초기화</button>
+    </div>
+
+  </div>
+
+  <!-- ── 기록 보기 탭 ── -->
+  <div id="tab-list" class="tab-content">
+
+    <div class="filter-bar">
+      <input type="text" id="filter-game" placeholder="🔍 게임명 검색" oninput="renderList()">
+      <select id="filter-player" onchange="renderList()">
+        <option value="">👤 전체 플레이어</option>
+      </select>
+    </div>
+
+    <div id="record-list">
+      <div class="loading">불러오는 중...</div>
+    </div>
+
+  </div>
+
+  <!-- ── 통계 탭 ── -->
+  <div id="tab-stats" class="tab-content">
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">-</div>
+        <div class="stat-label">총 플레이 횟수</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-games">-</div>
+        <div class="stat-label">플레이한 게임 수</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-players">-</div>
+        <div class="stat-label">함께한 플레이어</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-this-month">-</div>
+        <div class="stat-label">이번 달 플레이</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 플레이어 승률</div>
+      <table class="ranking-table" id="player-win-table">
+        <thead>
+          <tr>
+            <th>이름</th>
+            <th>1위 횟수</th>
+            <th>총 플레이</th>
+            <th>승률</th>
+          </tr>
+        </thead>
+        <tbody id="player-win-body"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 많이 플레이한 게임</div>
+      <div id="game-rank-list"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 설정 (여기만 수정) ──────────────────────────────
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+// ────────────────────────────────────────────────────
+
+let TOKEN = '';
+let allRecords = [];
+let players = [];
+const KNOWN_PLAYERS_KEY = 'bg_known_players';
+
+// ── 인증 ──
+async function doLogin() {
+  const pw = document.getElementById('pw-input').value.trim();
+  if (!pw) return;
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=verify&token=${encodeURIComponent(pw)}`);
+    const data = await res.json();
+    if (data.result === 'ok') {
+      TOKEN = pw;
+      localStorage.setItem('bg_token', pw);
+      showApp();
+    } else {
+      document.getElementById('login-error').style.display = 'block';
+    }
+  } catch(e) {
+    showToast('서버 연결 실패', 'error');
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem('bg_token');
+  TOKEN = '';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('pw-input').value = '';
+}
+
+async function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('play-date').value = today();
+  await loadRecords();
+  renderQuickTags();
+}
+
+// ── 날짜 유틸 ──
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ── 플레이어 관리 ──
+function addPlayer() {
+  const inp = document.getElementById('player-input');
+  const name = inp.value.trim();
+  if (!name || players.includes(name)) { inp.value = ''; return; }
+  players.push(name);
+  inp.value = '';
+  saveKnownPlayer(name);
+  renderPlayerList();
+}
+
+function removePlayer(name) {
+  players = players.filter(p => p !== name);
+  renderPlayerList();
+}
+
+function movePlayer(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= players.length) return;
+  [players[idx], players[newIdx]] = [players[newIdx], players[idx]];
+  renderPlayerList();
+}
+
+function renderPlayerList() {
+  const el = document.getElementById('player-list');
+  if (players.length === 0) {
+    el.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:0.85rem;padding:1rem 0;">참여자를 추가하면 순위를 조정할 수 있어요</div>';
+    renderGameSuggestions();
+    return;
+  }
+
+  el.innerHTML = players.map((p, i) => {
+    const rClass = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : '';
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '위';
+    return `
+      <div class="player-item">
+        <div class="rank-badge ${rClass}">${i < 3 ? ['①','②','③'][i] : i+1}</div>
+        <div class="rank-move-btns">
+          <button onclick="movePlayer(${i},-1)" ${i===0?'disabled':''}>▲</button>
+          <button onclick="movePlayer(${i},1)" ${i===players.length-1?'disabled':''}>▼</button>
+        </div>
+        <div class="player-name-tag">${p}</div>
+        <input type="number" placeholder="점수" id="score-${i}" style="width:85px;">
+        <button class="btn-icon danger" onclick="removePlayer('${p}')" style="font-size:0.8rem;padding:0.5rem;">✕</button>
+      </div>`;
+  }).join('');
+  renderGameSuggestions();
+}
+
+// ── 자주 쓰는 플레이어 빠른 선택 ──
+function saveKnownPlayer(name) {
+  let known = JSON.parse(localStorage.getItem(KNOWN_PLAYERS_KEY) || '[]');
+  if (!known.includes(name)) known.push(name);
+  localStorage.setItem(KNOWN_PLAYERS_KEY, JSON.stringify(known));
+}
+
+function renderQuickTags() {
+  const known = JSON.parse(localStorage.getItem(KNOWN_PLAYERS_KEY) || '[]');
+  // 기록에서도 플레이어 수집
+  const fromRecords = [...new Set(allRecords.flatMap(r => r.players.map(p => p.name)))];
+  const all = [...new Set([...known, ...fromRecords])];
+
+  const el = document.getElementById('player-quick-tags');
+  el.innerHTML = all.map(n => `
+    <span onclick="quickAddPlayer('${n}')"
+      style="cursor:pointer;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:0.25rem 0.7rem;font-size:0.8rem;transition:all 0.2s;"
+      onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+      ${n}
+    </span>`).join('');
+}
+
+function quickAddPlayer(name) {
+  if (players.includes(name)) return;
+  players.push(name);
+  renderPlayerList();
+}
+
+// ── 게임 이름 자동완성 ──
+function renderGameSuggestions() {
+  const games = [...new Set(allRecords.map(r => r.game))].slice(0, 8);
+  const el = document.getElementById('game-suggestions');
+  el.innerHTML = games.map(g => `
+    <span onclick="document.getElementById('game-name').value='${g}'"
+      style="cursor:pointer;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:0.2rem 0.7rem;font-size:0.78rem;color:var(--text-muted);transition:all 0.2s;"
+      onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text-muted)'">
+      ${g}
+    </span>`).join('');
+}
+
+// ── 저장 ──
+async function saveRecord() {
+  const date = document.getElementById('play-date').value;
+  const game = document.getElementById('game-name').value.trim();
+  const memo = document.getElementById('play-memo').value.trim();
+
+  if (!date || !game) { showToast('날짜와 게임 이름은 필수입니다', 'error'); return; }
+  if (players.length < 1) { showToast('참여자를 1명 이상 추가하세요', 'error'); return; }
+
+  const playerData = players.map((name, i) => {
+    const scoreEl = document.getElementById(`score-${i}`);
+    return { name, rank: i + 1, score: scoreEl ? (scoreEl.value || '') : '' };
+  });
+
+  const payload = { action: 'add', token: TOKEN, date, game, memo, players: JSON.stringify(playerData) };
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const data = await res.json();
+    if (data.result === 'ok') {
+      showToast('기록이 저장되었습니다! 🎉', 'success');
+      resetForm();
+      await loadRecords();
+    } else {
+      showToast('저장 실패: ' + (data.message || ''), 'error');
+    }
+  } catch(e) {
+    showToast('서버 오류: ' + e.message, 'error');
+  }
+}
+
+function resetForm() {
+  document.getElementById('play-date').value = today();
+  document.getElementById('game-name').value = '';
+  document.getElementById('play-memo').value = '';
+  players = [];
+  renderPlayerList();
+}
+
+// ── 데이터 로드 ──
+async function loadRecords() {
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=list&token=${encodeURIComponent(TOKEN)}`);
+    const data = await res.json();
+    if (data.result === 'ok') {
+      allRecords = data.records || [];
+      renderList();
+      renderStats();
+      renderQuickTags();
+      updatePlayerFilter();
+    }
+  } catch(e) {
+    document.getElementById('record-list').innerHTML = '<div class="empty-state"><div>⚠️</div>데이터를 불러오지 못했습니다</div>';
+  }
+}
+
+// ── 목록 렌더 ──
+function renderList() {
+  const gameFilter = document.getElementById('filter-game').value.toLowerCase();
+  const playerFilter = document.getElementById('filter-player').value;
+
+  let records = [...allRecords].sort((a, b) => b.date.localeCompare(a.date));
+
+  if (gameFilter) records = records.filter(r => r.game.toLowerCase().includes(gameFilter));
+  if (playerFilter) records = records.filter(r => r.players.some(p => p.name === playerFilter));
+
+  const el = document.getElementById('record-list');
+  if (records.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="emoji">🎲</div><div>기록이 없어요.<br>첫 게임을 기록해보세요!</div></div>';
+    return;
+  }
+
+  el.innerHTML = records.map(r => {
+    const chips = r.players.map(p => {
+      const rClass = p.rank === 1 ? 'r1' : p.rank === 2 ? 'r2' : p.rank === 3 ? 'r3' : '';
+      const scoreStr = p.score ? ` <span class="chip-score">(${p.score})</span>` : '';
+      return `<div class="player-chip">
+        <div class="mini-rank ${rClass}">${p.rank}</div>
+        <span>${p.name}</span>${scoreStr}
+      </div>`;
+    }).join('');
+
+    const memoHtml = r.memo ? `<div class="record-memo">💬 ${r.memo}</div>` : '';
+
+    return `<div class="record-card">
+      <div class="record-header">
+        <div class="record-game">🎮 ${r.game}</div>
+        <div class="record-date">${r.date}</div>
+      </div>
+      <div class="record-players">${chips}</div>
+      ${memoHtml}
+    </div>`;
+  }).join('');
+}
+
+function updatePlayerFilter() {
+  const names = [...new Set(allRecords.flatMap(r => r.players.map(p => p.name)))].sort();
+  const sel = document.getElementById('filter-player');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">👤 전체 플레이어</option>' +
+    names.map(n => `<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('');
+}
+
+// ── 통계 렌더 ──
+function renderStats() {
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+  document.getElementById('stat-total').textContent = allRecords.length;
+  document.getElementById('stat-games').textContent = new Set(allRecords.map(r => r.game)).size;
+  document.getElementById('stat-players').textContent = new Set(allRecords.flatMap(r => r.players.map(p => p.name))).size;
+  document.getElementById('stat-this-month').textContent = allRecords.filter(r => r.date.startsWith(thisMonth)).length;
+
+  // 플레이어 승률
+  const playerStats = {};
+  allRecords.forEach(r => {
+    r.players.forEach(p => {
+      if (!playerStats[p.name]) playerStats[p.name] = { wins: 0, total: 0 };
+      playerStats[p.name].total++;
+      if (p.rank === 1) playerStats[p.name].wins++;
+    });
+  });
+
+  const sorted = Object.entries(playerStats).sort((a, b) => (b[1].wins/b[1].total) - (a[1].wins/a[1].total));
+  const tbody = document.getElementById('player-win-body');
+  tbody.innerHTML = sorted.map(([name, s]) => {
+    const rate = Math.round(s.wins / s.total * 100);
+    return `<tr>
+      <td><strong>${name}</strong></td>
+      <td>🏆 ${s.wins}회</td>
+      <td>${s.total}회</td>
+      <td>
+        <div class="win-rate-bar">
+          <div class="bar-bg"><div class="bar-fill" style="width:${rate}%"></div></div>
+          <span style="font-size:0.8rem;color:var(--accent);font-weight:700;min-width:35px">${rate}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  if (sorted.length === 0) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:1rem">데이터 없음</td></tr>';
+
+  // 게임 랭킹
+  const gameCounts = {};
+  allRecords.forEach(r => { gameCounts[r.game] = (gameCounts[r.game] || 0) + 1; });
+  const gameList = Object.entries(gameCounts).sort((a, b) => b[1] - a[1]);
+  const gameEl = document.getElementById('game-rank-list');
+  gameEl.innerHTML = gameList.length === 0
+    ? '<div style="text-align:center;color:var(--text-muted);padding:1rem">데이터 없음</div>'
+    : gameList.map(([g, c], i) => `
+      <div class="game-rank-item">
+        <span>${i < 3 ? ['🥇','🥈','🥉'][i] : `${i+1}.`} ${g}</span>
+        <span class="game-count-badge">${c}회</span>
+      </div>`).join('');
+}
+
+// ── 탭 전환 ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['record','list','stats'][i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name === 'list') renderList();
+  if (name === 'stats') renderStats();
+}
+
+// ── 토스트 ──
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── 자동 로그인 ──
+window.onload = () => {
+  const saved = localStorage.getItem('bg_token');
+  if (saved) {
+    document.getElementById('pw-input').value = saved;
+    TOKEN = saved;
+    // 저장된 토큰으로 자동 로그인 시도
+    fetch(`${APPS_SCRIPT_URL}?action=verify&token=${encodeURIComponent(saved)}`)
+      .then(r => r.json())
+      .then(d => { if (d.result === 'ok') showApp(); })
+      .catch(() => {});
+  }
+};
+</script>
+</body>
+</html>
