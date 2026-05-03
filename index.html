@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -896,14 +895,13 @@ async function saveRecord() {
     return { name, rank: i + 1, score: scoreEl ? (scoreEl.value || '') : '' };
   });
 
-  const payload = { action: 'bg_add', token: TOKEN, date, game, memo, players: JSON.stringify(playerData) };
+  const params = new URLSearchParams({
+    action: 'bg_add', token: TOKEN, date, game, memo,
+    players: JSON.stringify(playerData)
+  });
 
   try {
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: { 'Content-Type': 'application/json' }
-    });
+    const res = await fetch(`${APPS_SCRIPT_URL}?${params}`);
     const data = await res.json();
     if (data.result === 'ok') {
       showToast('기록이 저장되었습니다! 🎉', 'success');
