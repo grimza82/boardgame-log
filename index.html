@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -735,7 +736,10 @@
 
 <script>
 // ── 설정 (여기만 수정) ──────────────────────────────
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxU-A3FnXxu7mfBLu3WZaZD7AsgM_Fj0tw2Vdyp7vpYwNPzFwkoH2zDsH_5aJWQo0_M/exec';
+const APPS_SCRIPT_URL   = 'https://script.google.com/macros/s/AKfycbxU-A3FnXxu7mfBLu3WZaZD7AsgM_Fj0tw2Vdyp7vpYwNPzFwkoH2zDsH_5aJWQo0_M/exec';
+const PASSWORD_HASH     = 'b6602f58690ca41488e97cd28153671356747c951c55541b6c8d8b8493eb7143';
+const STORAGE_KEY       = 'bg_auth';
+const STORAGE_TOKEN_KEY = 'bg_token';
 // ────────────────────────────────────────────────────
 
 let TOKEN = '';
@@ -743,27 +747,33 @@ let allRecords = [];
 let players = [];
 const KNOWN_PLAYERS_KEY = 'bg_known_players';
 
+// ── SHA-256 해시 ──
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function getToken() { return localStorage.getItem(STORAGE_TOKEN_KEY) || ''; }
+
 // ── 인증 ──
 async function doLogin() {
   const pw = document.getElementById('pw-input').value.trim();
   if (!pw) return;
-  try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?action=verify&token=${encodeURIComponent(pw)}`);
-    const data = await res.json();
-    if (data.result === 'ok') {
-      TOKEN = pw;
-      localStorage.setItem('bg_token', pw);
-      showApp();
-    } else {
-      document.getElementById('login-error').style.display = 'block';
-    }
-  } catch(e) {
-    showToast('서버 연결 실패', 'error');
+  const hash = await sha256(pw);
+  if (hash === PASSWORD_HASH) {
+    TOKEN = pw;
+    localStorage.setItem(STORAGE_KEY, 'true');
+    localStorage.setItem(STORAGE_TOKEN_KEY, pw);
+    showApp();
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+    document.getElementById('pw-input').value = '';
   }
 }
 
 function doLogout() {
-  localStorage.removeItem('bg_token');
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_TOKEN_KEY);
   TOKEN = '';
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
@@ -886,7 +896,7 @@ async function saveRecord() {
     return { name, rank: i + 1, score: scoreEl ? (scoreEl.value || '') : '' };
   });
 
-  const payload = { action: 'add', token: TOKEN, date, game, memo, players: JSON.stringify(playerData) };
+  const payload = { action: 'bg_add', token: TOKEN, date, game, memo, players: JSON.stringify(playerData) };
 
   try {
     const res = await fetch(APPS_SCRIPT_URL, {
@@ -918,7 +928,7 @@ function resetForm() {
 // ── 데이터 로드 ──
 async function loadRecords() {
   try {
-    const res = await fetch(`${APPS_SCRIPT_URL}?action=list&token=${encodeURIComponent(TOKEN)}`);
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=bg_list&token=${encodeURIComponent(TOKEN)}`);
     const data = await res.json();
     if (data.result === 'ok') {
       allRecords = data.records || [];
@@ -1053,15 +1063,9 @@ function showToast(msg, type = '') {
 
 // ── 자동 로그인 ──
 window.onload = () => {
-  const saved = localStorage.getItem('bg_token');
-  if (saved) {
-    document.getElementById('pw-input').value = saved;
-    TOKEN = saved;
-    // 저장된 토큰으로 자동 로그인 시도
-    fetch(`${APPS_SCRIPT_URL}?action=verify&token=${encodeURIComponent(saved)}`)
-      .then(r => r.json())
-      .then(d => { if (d.result === 'ok') showApp(); })
-      .catch(() => {});
+  if (localStorage.getItem(STORAGE_KEY) === 'true' && getToken()) {
+    TOKEN = getToken();
+    showApp();
   }
 };
 </script>
